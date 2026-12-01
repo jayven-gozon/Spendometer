@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spendometer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1f5eff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spendometer">
+<style>
+:root{--bg:#fff;--ink:#111;--mute:#777;--line:#e8e8e8;--acc:#1f5eff}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--ink:#f1f1f1;--mute:#8d8d8d;--line:#2a2a2a;--acc:#6b95ff;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:560px;margin:0 auto;padding:28px 20px 60px}
+select,input,button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+select.m{border:0;padding:0;font-size:15px;color:var(--mute)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.total{font-size:52px;font-weight:600;letter-spacing:-.03em;margin:8px 0 22px;line-height:1}
+.who{display:flex;gap:28px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.who span{display:block;color:var(--mute);font-size:13px}.who b{font-weight:600}
+h2{font-size:13px;font-weight:500;color:var(--mute);margin:28px 0 8px}
+.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);gap:12px;font-variant-numeric:tabular-nums}
+.row i{font-style:normal;color:var(--mute);font-size:13px;display:block}
+.row.c{position:relative}.row.c:after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:var(--w);background:var(--acc)}
+.add{display:grid;grid-template-columns:1fr 110px;gap:8px}
+.add button.go{grid-column:1/-1;background:var(--acc);border-color:var(--acc);color:#fff;cursor:pointer}
+.x{border:0;padding:0 0 0 8px;color:var(--mute);cursor:pointer}
+.link{border:0;padding:0;color:var(--acc);cursor:pointer;margin-right:16px}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);text-align:center;color:var(--mute);font-size:13px}
+</style></head><body><main>
+<div class="top"><strong>Spendometer</strong><select class="m" id="m" aria-label="Month"></select></div>
+<div class="total" id="t"></div><div class="who" id="w"></div>
+<h2>Categories</h2><div id="c"></div>
+<h2>Add expense</h2>
+<div class="add"><input id="fd" placeholder="What for" aria-label="Description"><input id="fa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount" aria-label="Amount">
+<select id="fc" aria-label="Category"></select><select id="fw" aria-label="Paid by"><option>Savings</option><option>Nicole</option><option>Jayven</option></select>
+<input id="fx" type="date" aria-label="Date" style="grid-column:1/-1"><button class="go" id="add">Add</button></div>
+<h2>Transactions</h2><div id="r"></div><p class="note" id="n"></p>
+<h2>Backup</h2><button class="link" id="ex">Export</button><button class="link" id="im">Import</button><input id="fi" type="file" accept=".json" hidden>
+<p class="note">Data is stored on this device only.</p>
+<footer>Spendometer™ · @jayvengozon</footer>
+</main>
+<script src="seed.js"></script>
+<script>
+const P=["Savings","Nicole","Jayven"],MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],KEY="spending.v1";
+const $=i=>document.getElementById(i),peso=n=>"₱"+Math.round(n).toLocaleString("en-PH"),lab=k=>MN[+k.slice(5)-1]+" "+k.slice(0,4);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+let X=load(),sel="";
+function load(){try{const s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){}
+ return SEED.map((r,i)=>({id:i,m:r[0],d:r[1],t:r[2],c:r[3],w:r[4],a:r[5]}))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(X))}catch(e){}}
+function render(){
+ const ks=[...new Set(X.map(x=>x.m))].sort(),cnt={};X.forEach(x=>cnt[x.m]=(cnt[x.m]||0)+1);
+ if(!sel||(sel!=="all"&&!ks.includes(sel)))sel=[...ks].reverse().find(k=>cnt[k]>=30)||ks[ks.length-1]||"all";
+ $("m").innerHTML='<option value="all">All months</option>'+[...ks].reverse().map(k=>`<option value="${k}">${lab(k)}</option>`).join("");$("m").value=sel;
+ const L=X.filter(x=>sel==="all"||x.m===sel),pt=[0,0,0],ct={};
+ L.forEach(x=>{pt[x.w]+=x.a;ct[x.c]=(ct[x.c]||0)+x.a});
+ $("t").textContent=peso(pt[0]+pt[1]+pt[2]);
+ $("w").innerHTML=pt.map((v,i)=>`<div><span>${P[i]}</span><b>${peso(v)}</b></div>`).join("");
+ const cs=Object.entries(ct).sort((a,b)=>b[1]-a[1]),top=cs.length?cs[0][1]:1;
+ $("c").innerHTML=cs.map(([c,v])=>`<div class="row c" style="--w:${v/top*100}%"><span>${esc(c)}</span><span>${peso(v)}</span></div>`).join("")||'<p class="note">Nothing yet.</p>';
+ const S=[...L].sort((a,b)=>b.a-a.a),sh=S.slice(0,100);
+ $("r").innerHTML=sh.map(x=>`<div class="row"><span>${esc(x.t)}<i>${esc(x.c)} · ${P[x.w]}${x.d?" · "+esc(x.d):""}</i></span><span>${peso(x.a)}<button class="x" data-id="${x.id}" aria-label="Remove">✕</button></span></div>`).join("");
+ $("n").textContent=S.length>100?`Showing the 100 largest of ${S.length}.`:`${S.length} transactions, largest first.`;
+}
+$("r").onclick=e=>{const b=e.target.closest(".x");if(!b)return;X=X.filter(x=>String(x.id)!==b.dataset.id);save();render()};
+$("m").onchange=e=>{sel=e.target.value;render()};
+$("fc").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+$("fx").valueAsDate=new Date();
+$("add").onclick=()=>{const t=$("fd").value.trim(),a=parseFloat($("fa").value),v=$("fx").value;if(!t||!(a>0)||!v)return;
+ const dt=new Date(v+"T00:00"),id=Date.now();
+ X.push({id,m:v.slice(0,7),d:MN[dt.getMonth()]+" "+dt.getDate(),t,a,c:$("fc").value,w:P.indexOf($("fw").value)});
+ sel=v.slice(0,7);save();$("fd").value=$("fa").value="";render()};
+$("ex").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(X)],{type:"application/json"}));a.download="spending-backup.json";a.click()};
+$("im").onclick=()=>$("fi").click();
+$("fi").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(Array.isArray(j)&&j.every(x=>x&&x.m&&typeof x.a==="number")&&confirm("Replace current data with this backup?")){X=j;save();render()}else alert("That file isn’t a valid backup.")}catch(err){alert("Couldn’t read that file.")}e.target.value=""};
+if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+render();
+</script></body></html>
