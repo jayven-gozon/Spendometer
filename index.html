@@ -56,7 +56,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);text-al
 <input id="fd" class="f" placeholder="Description" aria-label="Description">
 <input id="fa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount" aria-label="Amount">
 <input id="fx" type="date" aria-label="Date">
-<select id="fc" aria-label="Category"></select><select id="fp" aria-label="Paid by"></select>
+<select id="fc" aria-label="Category"></select><select id="fp" aria-label="Charged to"></select>
 <select id="fs" class="f" aria-label="Source of funds"></select>
 <button class="go f" id="add">Add</button></div>
 <p class="note">Pick “+ Add new…” in any dropdown to create an option, or manage them under Lists.</p>
@@ -65,7 +65,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);text-al
 <div id="menu" hidden><h2>Lists</h2><div id="lists"></div>
 <h2>Backup and restore</h2><button class="link" id="bk">Backup</button><button class="link" id="rs">Restore</button><input id="fj" type="file" accept=".json" hidden>
 <h2>Spreadsheet and report</h2><button class="link" id="xl">Excel (.xlsx)</button><button class="link" id="cv">CSV</button><button class="link" id="ic">Import CSV</button><button class="link" id="rp">Report (print / PDF)</button><input id="fv" type="file" accept=".csv,text/csv" hidden>
-<p class="note">Exports and the report follow the month selected on the home screen. Import CSV adds rows (columns: Month or Date, Description, Amount, and optionally Type, Category, Paid by, Source of funds). Restore replaces everything. Data is stored on this device only.</p>
+<p class="note">Exports and the report follow the month selected on the home screen. Import CSV adds rows (columns: Month or Date, Description, Amount, and optionally Type, Category, Charged to, Source of funds). Restore replaces everything. Data is stored on this device only.</p>
 </div>
 <div id="rpt"></div>
 <footer>Spendometer™ · @jayvengozon</footer>
@@ -75,7 +75,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);text-al
 const MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],KEY="spendometer.v2";
 const $=i=>document.getElementById(i),peso=n=>"₱"+Math.round(n).toLocaleString("en-PH"),lab=k=>MN[+k.slice(5)-1]+" "+k.slice(0,4);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const LISTS=[["cats","Categories","category"],["people","Paid by","person"],["sources","Source of funds","source"],["types","Source types","type"]];
+const LISTS=[["cats","Categories","category"],["people","Charged to","person"],["sources","Source of funds","source"],["types","Source types","type"]];
 const TYPES=["Credit Card","Cash","E-wallet","Bank Account"],fresh=()=>({cats:[...CATS],people:[],sources:[],types:[...TYPES],stype:{}}),fix=()=>{M.types=M.types||[...TYPES];M.stype=M.stype||{}};
 let M=fresh(),X=[],sel="";
 const stypeOf=n=>M.stype[n]||"",slab=n=>stypeOf(n)?`${n} · ${stypeOf(n)}`:n;
@@ -89,7 +89,7 @@ function init(){
 function save(){try{localStorage.setItem(KEY,JSON.stringify({v:2,meta:M,tx:X}))}catch(e){}}
 function opts(list,ph,lb){return `<option value="">${esc(ph)}</option>`+list.map(v=>`<option value="${esc(v)}">${esc(lb?lb(v):v)}</option>`).join("")+'<option value="__new">+ Add new…</option>'}
 function fill(){const g=i=>$(i).value,k=g("fk")==="in",o=[g("fc"),g("fp"),g("fs")];
- $("fc").innerHTML=opts(M.cats,"Category");$("fp").innerHTML=opts(M.people,"Paid by");
+ $("fc").innerHTML=opts(M.cats,"Category");$("fp").innerHTML=opts(M.people,"Charged to");
  $("fs").innerHTML=opts(M.sources,k?"Credited to (source of funds)":"Deducted from (source of funds)",slab);
  ["fc","fp","fs"].forEach((id,i)=>{if(o[i]&&[...$(id).options].some(x=>x.value===o[i]))$(id).value=o[i]})}
 function add2(l,name){name=(name||"").trim();if(name&&!M[l].includes(name)){M[l].push(name);save()}return name}
@@ -136,12 +136,12 @@ $("add").onclick=()=>{const t=$("fd").value.trim(),a=parseFloat($("fa").value),v
 const dl=(n,b)=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 const view=()=>X.filter(x=>sel==="all"||x.m===sel).sort((a,b)=>a.m<b.m?-1:a.m>b.m?1:0);
 const r2=n=>Math.round(n*100)/100,tagm=()=>sel==="all"?"all-months":sel;
-function tbl(){return[["Month","Date","Description","Type","Amount","Category","Paid by","Source of funds","Source type"],...view().map(x=>[x.m,x.d,x.t,x.k==="in"?"Income":"Expense",x.a,x.c,x.p,x.s,x.s?stypeOf(x.s):""])]}
+function tbl(){return[["Month","Date","Description","Type","Amount","Category","Charged to","Source of funds","Source type"],...view().map(x=>[x.m,x.d,x.t,x.k==="in"?"Income":"Expense",x.a,x.c,x.p,x.s,x.s?stypeOf(x.s):""])]}
 function summ(){const ct={},pt={},st={};let out=0,inn=0;
  view().forEach(x=>{const o=x.k!=="in";if(o){out+=x.a;const c=x.c||"Uncategorized";ct[c]=(ct[c]||0)+x.a;if(x.p)pt[x.p]=(pt[x.p]||0)+x.a}else inn+=x.a;if(x.s)st[x.s]=(st[x.s]||0)+(o?-x.a:x.a)});
  const S=o=>Object.entries(o).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,v])=>[k,r2(v)]);
  return{ct:S(ct),pt:S(pt),st:S(st),out:r2(out),inn:r2(inn)}}
-function sumRows(){const s=summ();return[["Spendometer summary",sel==="all"?"All months":lab(sel)],[],["Total spent",s.out],["Total credited",s.inn],["Net",r2(s.inn-s.out)],[],["Category","Spent"],...s.ct,[],["Paid by","Spent"],...s.pt,[],["Source of funds","Type","Net (credits minus deductions)"],...s.st.map(([k,v])=>[k,stypeOf(k),v])]}
+function sumRows(){const s=summ();return[["Spendometer summary",sel==="all"?"All months":lab(sel)],[],["Total spent",s.out],["Total credited",s.inn],["Net",r2(s.inn-s.out)],[],["Category","Spent"],...s.ct,[],["Charged to","Spent"],...s.pt,[],["Source of funds","Type","Net (credits minus deductions)"],...s.st.map(([k,v])=>[k,stypeOf(k),v])]}
 const csvc=v=>{v=v==null?"":String(v);return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const xe=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const sheet=rows=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rows.map((r,i)=>`<row r="${i+1}">`+r.map((v,j)=>{const f=String.fromCharCode(65+j)+(i+1);return v===""||v==null?"":typeof v==="number"?`<c r="${f}"><v>${v}</v></c>`:`<c r="${f}" t="inlineStr"><is><t>${xe(v)}</t></is></c>`}).join("")+"</row>").join("")+"</sheetData></worksheet>";
@@ -168,7 +168,7 @@ function parseCSV(t){const R=[];let r=[],c="",q=false;t=t.replace(/^\uFEFF/,"");
  r.push(c);if(r.some(x=>x!==""))R.push(r);return R}
 function importCSV(text){const R=parseCSV(text);if(R.length<2)return alert("No rows found in that CSV.");
  const H=R[0].map(h=>h.trim().toLowerCase()),ix=(...n)=>H.findIndex(h=>n.includes(h));
- const iM=ix("month"),iD=ix("date"),iT=ix("description","details","name","item"),iK=ix("type"),iA=ix("amount"),iC=ix("category"),iP=ix("paid by","paidby","payer"),iS=ix("source of funds","source","account"),iST=ix("source type");
+ const iM=ix("month"),iD=ix("date"),iT=ix("description","details","name","item"),iK=ix("type"),iA=ix("amount"),iC=ix("category"),iP=ix("charged to","chargedto","paid by","paidby","payer"),iS=ix("source of funds","source","account"),iST=ix("source type");
  if(iA<0||iT<0)return alert("The CSV needs at least Description and Amount columns.");
  const out=[],stm={};let bad=0;
  R.slice(1).forEach(r=>{const g=i=>i<0?"":(r[i]||"").trim(),a=parseFloat(g(iA).replace(/[₱,\s]/g,""));if(!isFinite(a)){bad++;return}
@@ -186,7 +186,7 @@ function report(){const s=summ(),V=view(),t=sel==="all"?"All months":lab(sel),tb
  const pr=a=>a.map(([k,v])=>[k,peso(v)]);let body;
  if(sel==="all"){const mo={};V.forEach(x=>{const o=mo[x.m]=mo[x.m]||[0,0];x.k==="in"?o[1]+=x.a:o[0]+=x.a});body=tb("Month by month (spent, credited)",Object.entries(mo).map(([k,v])=>[lab(k),peso(v[0]),peso(v[1])]))}
  else body=tb("Transactions",[...V].sort((a,b)=>b.a-a.a).map(x=>[x.d,x.t,[x.c,x.p,x.s&&(x.k==="in"?"to ":"from ")+x.s].filter(Boolean).join(" · "),(x.k==="in"?"+":"")+peso(x.a)]));
- $("rpt").innerHTML=`<h2 style="font-size:22px;color:#000">Spendometer report</h2><p>${esc(t)} · generated ${new Date().toLocaleDateString("en-PH")}</p>`+tb("Totals",[["Spent",peso(s.out)],["Credited",peso(s.inn)],["Net",peso(s.inn-s.out)]])+tb("By category",pr(s.ct))+tb("By paid by",pr(s.pt))+tb("Source of funds (net)",s.st.map(([k,v])=>[slab(k),peso(v)]))+body+'<p class="note">Spendometer™ · @jayvengozon</p>';
+ $("rpt").innerHTML=`<h2 style="font-size:22px;color:#000">Spendometer report</h2><p>${esc(t)} · generated ${new Date().toLocaleDateString("en-PH")}</p>`+tb("Totals",[["Spent",peso(s.out)],["Credited",peso(s.inn)],["Net",peso(s.inn-s.out)]])+tb("By category",pr(s.ct))+tb("By charged to",pr(s.pt))+tb("Source of funds (net)",s.st.map(([k,v])=>[slab(k),peso(v)]))+body+'<p class="note">Spendometer™ · @jayvengozon</p>';
  document.body.classList.add("printing");setTimeout(()=>window.print(),50)}
 addEventListener("afterprint",()=>document.body.classList.remove("printing"));
 $("bk").onclick=()=>dl("spendometer-backup.json",new Blob([JSON.stringify({v:2,meta:M,tx:X})],{type:"application/json"}));
