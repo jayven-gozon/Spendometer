@@ -42,10 +42,11 @@ h2{font-size:13px;font-weight:500;color:var(--mute);margin:28px 0 8px}
 .al{display:flex;gap:8px}.al input{flex:1}.al button{cursor:pointer}
 #rpt{display:none}.rt{width:100%;border-collapse:collapse;margin-bottom:8px}.rt td{border-bottom:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}.rt td:last-child{text-align:right}#rpt h3{margin:18px 0 4px;font-size:15px}
 @media print{body{background:#fff!important;color:#000!important}body.printing main>*:not(#rpt){display:none!important}body.printing #rpt{display:block;color:#000}}
+[hidden]{display:none!important}.top{gap:12px}.hl,.hr{display:flex;align-items:center;gap:12px}.hr .link,.hl .link{margin:0}
 footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);text-align:center;color:var(--mute);font-size:13px}
 </style></head><body><main>
-<div class="top"><strong>Spendometer</strong><select class="m" id="m" aria-label="Month"></select></div>
-<div class="total" id="t"></div><div class="sub" id="s"></div>
+<div class="top"><span class="hl"><button class="link" id="bb" hidden aria-label="Back">← Back</button><strong id="ttl">Spendometer</strong></span><span class="hr"><select class="m" id="m" aria-label="Month"></select><button class="link" id="mb">☰ Menu</button></span></div>
+<div id="home"><div class="total" id="t"></div><div class="sub" id="s"></div>
 <div class="who" id="w"></div>
 <h2 id="srch">Source of funds</h2><div id="sf"></div>
 <h2>Categories</h2><div id="c"></div>
@@ -60,10 +61,12 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);text-al
 <button class="go f" id="add">Add</button></div>
 <p class="note">Pick “+ Add new…” in any dropdown to create an option, or manage them under Lists.</p>
 <h2>Transactions</h2><div id="r"></div><p class="note" id="n"></p>
-<h2>Lists</h2><div id="lists"></div>
+</div>
+<div id="menu" hidden><h2>Lists</h2><div id="lists"></div>
 <h2>Backup and restore</h2><button class="link" id="bk">Backup</button><button class="link" id="rs">Restore</button><input id="fj" type="file" accept=".json" hidden>
 <h2>Spreadsheet and report</h2><button class="link" id="xl">Excel (.xlsx)</button><button class="link" id="cv">CSV</button><button class="link" id="ic">Import CSV</button><button class="link" id="rp">Report (print / PDF)</button><input id="fv" type="file" accept=".csv,text/csv" hidden>
-<p class="note">Exports and the report follow the month picked at the top. Import CSV adds rows (columns: Month or Date, Description, Amount, and optionally Type, Category, Paid by, Source of funds). Restore replaces everything. Data is stored on this device only.</p>
+<p class="note">Exports and the report follow the month selected on the home screen. Import CSV adds rows (columns: Month or Date, Description, Amount, and optionally Type, Category, Paid by, Source of funds). Restore replaces everything. Data is stored on this device only.</p>
+</div>
 <div id="rpt"></div>
 <footer>Spendometer™ · @jayvengozon</footer>
 </main>
@@ -188,5 +191,7 @@ $("fj").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text()
  else alert("That file isn’t a valid backup.");
  if(ok){save();render()}}catch(err){alert("Couldn’t read that file.")}e.target.value=""};
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-init();render();
+function route(){const m=location.hash==="#menu";$("home").hidden=m;$("menu").hidden=!m;$("m").hidden=m;$("mb").hidden=m;$("bb").hidden=!m;$("ttl").textContent=m?"Menu":"Spendometer";scrollTo(0,0)}
+$("mb").onclick=()=>{location.hash="menu"};$("bb").onclick=()=>{location.hash=""};addEventListener("hashchange",route);
+init();render();route();
 </script></body></html>
