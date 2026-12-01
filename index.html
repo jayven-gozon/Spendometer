@@ -15,69 +15,178 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{max-width:560px;margin:0 auto;padding:28px 20px 60px}
 select,input,button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+select option{color:#111}
 select.m{border:0;padding:0;font-size:15px;color:var(--mute)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .top{display:flex;justify-content:space-between;align-items:center}
-.total{font-size:52px;font-weight:600;letter-spacing:-.03em;margin:8px 0 22px;line-height:1}
-.who{display:flex;gap:28px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.total{font-size:52px;font-weight:600;letter-spacing:-.03em;margin:8px 0 6px;line-height:1}
+.sub{color:var(--mute);margin-bottom:22px}
+.who{display:flex;flex-wrap:wrap;gap:8px 28px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.who:empty{display:none}
 .who span{display:block;color:var(--mute);font-size:13px}.who b{font-weight:600}
 h2{font-size:13px;font-weight:500;color:var(--mute);margin:28px 0 8px}
 .row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);gap:12px;font-variant-numeric:tabular-nums}
 .row i{font-style:normal;color:var(--mute);font-size:13px;display:block}
 .row.c{position:relative}.row.c:after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:var(--w);background:var(--acc)}
-.add{display:grid;grid-template-columns:1fr 110px;gap:8px}
-.add button.go{grid-column:1/-1;background:var(--acc);border-color:var(--acc);color:#fff;cursor:pointer}
+.pos{color:var(--acc)}
+.add{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.add .f{grid-column:1/-1}
+.add button.go{background:var(--acc);border-color:var(--acc);color:#fff;cursor:pointer}
 .x{border:0;padding:0 0 0 8px;color:var(--mute);cursor:pointer}
 .link{border:0;padding:0;color:var(--acc);cursor:pointer;margin-right:16px}
 .note{color:var(--mute);font-size:13px;margin-top:8px}
+.lst{margin-bottom:16px}.lb{font-size:14px;font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tag{border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 12px;font-size:14px}
+.tag .x{padding:0 6px}
+.al{display:flex;gap:8px}.al input{flex:1}.al button{cursor:pointer}
+#rpt{display:none}.rt{width:100%;border-collapse:collapse;margin-bottom:8px}.rt td{border-bottom:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}.rt td:last-child{text-align:right}#rpt h3{margin:18px 0 4px;font-size:15px}
+@media print{body{background:#fff!important;color:#000!important}body.printing main>*:not(#rpt){display:none!important}body.printing #rpt{display:block;color:#000}}
 footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);text-align:center;color:var(--mute);font-size:13px}
 </style></head><body><main>
 <div class="top"><strong>Spendometer</strong><select class="m" id="m" aria-label="Month"></select></div>
-<div class="total" id="t"></div><div class="who" id="w"></div>
+<div class="total" id="t"></div><div class="sub" id="s"></div>
+<div class="who" id="w"></div>
+<h2 id="srch">Source of funds</h2><div id="sf"></div>
 <h2>Categories</h2><div id="c"></div>
-<h2>Add expense</h2>
-<div class="add"><input id="fd" placeholder="What for" aria-label="Description"><input id="fa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount" aria-label="Amount">
-<select id="fc" aria-label="Category"></select><select id="fw" aria-label="Paid by"><option>Savings</option><option>Nicole</option><option>Jayven</option></select>
-<input id="fx" type="date" aria-label="Date" style="grid-column:1/-1"><button class="go" id="add">Add</button></div>
+<h2>Add transaction</h2>
+<div class="add">
+<select id="fk" aria-label="Type" class="f"><option value="out">Expense (deducted)</option><option value="in">Income (credited)</option></select>
+<input id="fd" class="f" placeholder="Description" aria-label="Description">
+<input id="fa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount" aria-label="Amount">
+<input id="fx" type="date" aria-label="Date">
+<select id="fc" aria-label="Category"></select><select id="fp" aria-label="Paid by"></select>
+<select id="fs" class="f" aria-label="Source of funds"></select>
+<button class="go f" id="add">Add</button></div>
+<p class="note">Pick “+ Add new…” in any dropdown to create an option, or manage them under Lists.</p>
 <h2>Transactions</h2><div id="r"></div><p class="note" id="n"></p>
-<h2>Backup</h2><button class="link" id="ex">Export</button><button class="link" id="im">Import</button><input id="fi" type="file" accept=".json" hidden>
-<p class="note">Data is stored on this device only.</p>
+<h2>Lists</h2><div id="lists"></div>
+<h2>Backup and restore</h2><button class="link" id="bk">Backup</button><button class="link" id="rs">Restore</button><input id="fj" type="file" accept=".json" hidden>
+<h2>Spreadsheet and report</h2><button class="link" id="xl">Excel (.xlsx)</button><button class="link" id="cv">CSV</button><button class="link" id="ic">Import CSV</button><button class="link" id="rp">Report (print / PDF)</button><input id="fv" type="file" accept=".csv,text/csv" hidden>
+<p class="note">Exports and the report follow the month picked at the top. Import CSV adds rows (columns: Month or Date, Description, Amount, and optionally Type, Category, Paid by, Source of funds). Restore replaces everything. Data is stored on this device only.</p>
+<div id="rpt"></div>
 <footer>Spendometer™ · @jayvengozon</footer>
 </main>
 <script src="seed.js"></script>
 <script>
-const P=["Savings","Nicole","Jayven"],MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],KEY="spending.v1";
+const MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],KEY="spendometer.v2";
 const $=i=>document.getElementById(i),peso=n=>"₱"+Math.round(n).toLocaleString("en-PH"),lab=k=>MN[+k.slice(5)-1]+" "+k.slice(0,4);
-const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-let X=load(),sel="";
-function load(){try{const s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){}
- return SEED.map((r,i)=>({id:i,m:r[0],d:r[1],t:r[2],c:r[3],w:r[4],a:r[5]}))}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(X))}catch(e){}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const LISTS=[["cats","Categories","category"],["people","Paid by","person"],["sources","Source of funds","source"]];
+let M={cats:[...CATS],people:[],sources:[]},X=[],sel="";
+function conv(a){const N=["Savings","Nicole","Jayven"];
+ X=a.map((x,i)=>({id:x.id??i,m:x.m,d:x.d||"",t:x.t,c:x.c||"",p:typeof x.w==="number"?N[x.w]:(x.p||""),s:x.s||"",k:x.k||"out",a:x.a}));
+ X.forEach(x=>[["cats",x.c],["people",x.p],["sources",x.s]].forEach(([l,v])=>{if(v&&!M[l].includes(v))M[l].push(v)}))}
+function init(){
+ try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);M=o.meta;X=o.tx;return}}catch(e){}
+ try{const s=localStorage.getItem("spending.v1");if(s){conv(JSON.parse(s));save()}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({v:2,meta:M,tx:X}))}catch(e){}}
+function opts(list,ph){return `<option value="">${esc(ph)}</option>`+list.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("")+'<option value="__new">+ Add new…</option>'}
+function fill(){const g=i=>$(i).value,k=g("fk")==="in",o=[g("fc"),g("fp"),g("fs")];
+ $("fc").innerHTML=opts(M.cats,"Category");$("fp").innerHTML=opts(M.people,"Paid by");
+ $("fs").innerHTML=opts(M.sources,k?"Credited to (source of funds)":"Deducted from (source of funds)");
+ ["fc","fp","fs"].forEach((id,i)=>{if(o[i]&&[...$(id).options].some(x=>x.value===o[i]))$(id).value=o[i]})}
+function add2(l,name){name=(name||"").trim();if(name&&!M[l].includes(name)){M[l].push(name);save()}return name}
 function render(){
  const ks=[...new Set(X.map(x=>x.m))].sort(),cnt={};X.forEach(x=>cnt[x.m]=(cnt[x.m]||0)+1);
  if(!sel||(sel!=="all"&&!ks.includes(sel)))sel=[...ks].reverse().find(k=>cnt[k]>=30)||ks[ks.length-1]||"all";
  $("m").innerHTML='<option value="all">All months</option>'+[...ks].reverse().map(k=>`<option value="${k}">${lab(k)}</option>`).join("");$("m").value=sel;
- const L=X.filter(x=>sel==="all"||x.m===sel),pt=[0,0,0],ct={};
- L.forEach(x=>{pt[x.w]+=x.a;ct[x.c]=(ct[x.c]||0)+x.a});
- $("t").textContent=peso(pt[0]+pt[1]+pt[2]);
- $("w").innerHTML=pt.map((v,i)=>`<div><span>${P[i]}</span><b>${peso(v)}</b></div>`).join("");
+ const L=X.filter(x=>sel==="all"||x.m===sel);let out=0,inn=0;const ct={},pt={},st={};
+ M.sources.forEach(s=>st[s]=0);
+ L.forEach(x=>{const o=x.k!=="in";if(o){out+=x.a;const c=x.c||"Uncategorized";ct[c]=(ct[c]||0)+x.a;if(x.p)pt[x.p]=(pt[x.p]||0)+x.a}else inn+=x.a;
+  if(x.s)st[x.s]=(st[x.s]||0)+(o?-x.a:x.a)});
+ $("t").textContent=peso(out);
+ $("s").textContent=inn?`Spent · ${peso(inn)} credited · net ${peso(inn-out)}`:"Spent";
+ $("w").innerHTML=Object.entries(pt).map(([p,v])=>`<div><span>${esc(p)}</span><b>${peso(v)}</b></div>`).join("");
+ const se=Object.entries(st);$("srch").hidden=$("sf").hidden=!se.length;
+ $("sf").innerHTML=se.map(([s,v])=>`<div class="row"><span>${esc(s)}</span><span class="${v>0?"pos":""}">${v>0?"+":v<0?"−":""}${peso(Math.abs(v))}</span></div>`).join("");
  const cs=Object.entries(ct).sort((a,b)=>b[1]-a[1]),top=cs.length?cs[0][1]:1;
  $("c").innerHTML=cs.map(([c,v])=>`<div class="row c" style="--w:${v/top*100}%"><span>${esc(c)}</span><span>${peso(v)}</span></div>`).join("")||'<p class="note">Nothing yet.</p>';
  const S=[...L].sort((a,b)=>b.a-a.a),sh=S.slice(0,100);
- $("r").innerHTML=sh.map(x=>`<div class="row"><span>${esc(x.t)}<i>${esc(x.c)} · ${P[x.w]}${x.d?" · "+esc(x.d):""}</i></span><span>${peso(x.a)}<button class="x" data-id="${x.id}" aria-label="Remove">✕</button></span></div>`).join("");
+ $("r").innerHTML=sh.map(x=>`<div class="row"><span>${esc(x.t)}<i>${[x.c,x.p,x.s&&(x.k==="in"?"to ":"from ")+x.s,x.d].filter(Boolean).map(esc).join(" · ")}</i></span><span class="${x.k==="in"?"pos":""}">${x.k==="in"?"+":""}${peso(x.a)}<button class="x" data-id="${x.id}" aria-label="Remove">✕</button></span></div>`).join("");
  $("n").textContent=!S.length?"No transactions yet. Add one above, or Import a backup.":S.length>100?`Showing the 100 largest of ${S.length}.`:`${S.length} transactions, largest first.`;
+ $("lists").innerHTML=LISTS.map(([l,t,w])=>`<div class="lst"><span class="lb">${t}</span><div class="tags">${M[l].map((v,i)=>`<span class="tag">${esc(v)}<button class="x" data-l="${l}" data-i="${i}" aria-label="Remove ${esc(v)}">✕</button></span>`).join("")||'<span class="note">None yet.</span>'}</div><div class="al"><input id="a-${l}" placeholder="Add ${w}" aria-label="Add ${w}"><button data-add="${l}">Add</button></div></div>`).join("");
+ fill();
 }
 $("r").onclick=e=>{const b=e.target.closest(".x");if(!b)return;X=X.filter(x=>String(x.id)!==b.dataset.id);save();render()};
+$("lists").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.add){const i=$("a-"+b.dataset.add);add2(b.dataset.add,i.value);render()}
+ else if(b.dataset.l){M[b.dataset.l].splice(+b.dataset.i,1);save();render()}};
+$("lists").onkeydown=e=>{if(e.key==="Enter"&&e.target.id.startsWith("a-")){add2(e.target.id.slice(2),e.target.value);render()}};
 $("m").onchange=e=>{sel=e.target.value;render()};
-$("fc").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+$("fk").onchange=fill;
+[["fc","cats"],["fp","people"],["fs","sources"]].forEach(([id,l])=>$(id).onchange=()=>{
+ if($(id).value!=="__new")return;const n=add2(l,prompt("New name"));$(id).value="";render();if(n)$(id).value=n});
 $("fx").valueAsDate=new Date();
 $("add").onclick=()=>{const t=$("fd").value.trim(),a=parseFloat($("fa").value),v=$("fx").value;if(!t||!(a>0)||!v)return;
- const dt=new Date(v+"T00:00"),id=Date.now();
- X.push({id,m:v.slice(0,7),d:MN[dt.getMonth()]+" "+dt.getDate(),t,a,c:$("fc").value,w:P.indexOf($("fw").value)});
+ const dt=new Date(v+"T00:00"),V=i=>$(i).value==="__new"?"":$(i).value;
+ X.push({id:Date.now(),m:v.slice(0,7),d:MN[dt.getMonth()]+" "+dt.getDate(),t,a,c:V("fc"),p:V("fp"),s:V("fs"),k:$("fk").value});
  sel=v.slice(0,7);save();$("fd").value=$("fa").value="";render()};
-$("ex").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(X)],{type:"application/json"}));a.download="spending-backup.json";a.click()};
-$("im").onclick=()=>$("fi").click();
-$("fi").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(Array.isArray(j)&&j.every(x=>x&&x.m&&typeof x.a==="number")&&confirm("Replace current data with this backup?")){X=j;save();render()}else alert("That file isn’t a valid backup.")}catch(err){alert("Couldn’t read that file.")}e.target.value=""};
+const dl=(n,b)=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+const view=()=>X.filter(x=>sel==="all"||x.m===sel).sort((a,b)=>a.m<b.m?-1:a.m>b.m?1:0);
+const r2=n=>Math.round(n*100)/100,tagm=()=>sel==="all"?"all-months":sel;
+function tbl(){return[["Month","Date","Description","Type","Amount","Category","Paid by","Source of funds"],...view().map(x=>[x.m,x.d,x.t,x.k==="in"?"Income":"Expense",x.a,x.c,x.p,x.s])]}
+function summ(){const ct={},pt={},st={};let out=0,inn=0;
+ view().forEach(x=>{const o=x.k!=="in";if(o){out+=x.a;const c=x.c||"Uncategorized";ct[c]=(ct[c]||0)+x.a;if(x.p)pt[x.p]=(pt[x.p]||0)+x.a}else inn+=x.a;if(x.s)st[x.s]=(st[x.s]||0)+(o?-x.a:x.a)});
+ const S=o=>Object.entries(o).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,v])=>[k,r2(v)]);
+ return{ct:S(ct),pt:S(pt),st:S(st),out:r2(out),inn:r2(inn)}}
+function sumRows(){const s=summ();return[["Spendometer summary",sel==="all"?"All months":lab(sel)],[],["Total spent",s.out],["Total credited",s.inn],["Net",r2(s.inn-s.out)],[],["Category","Spent"],...s.ct,[],["Paid by","Spent"],...s.pt,[],["Source of funds","Net (credits minus deductions)"],...s.st]}
+const csvc=v=>{v=v==null?"":String(v);return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const xe=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const sheet=rows=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rows.map((r,i)=>`<row r="${i+1}">`+r.map((v,j)=>{const f=String.fromCharCode(65+j)+(i+1);return v===""||v==null?"":typeof v==="number"?`<c r="${f}"><v>${v}</v></c>`:`<c r="${f}" t="inlineStr"><is><t>${xe(v)}</t></is></c>`}).join("")+"</row>").join("")+"</sheetData></worksheet>";
+function crc(b){let t=crc.t,c,n;if(!t){t=crc.t=[];for(n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}c=-1;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0}
+function zip(files){const e=new TextEncoder(),u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255],P=[],C=[];let off=0;
+ for(const[n,s]of files){const nb=e.encode(n),d=e.encode(s),c=crc(d),h=[0x50,0x4b,3,4,20,0,0,8,0,0,0,0,33,0,...u32(c),...u32(d.length),...u32(d.length),...u16(nb.length),0,0];
+  P.push(Uint8Array.from(h),nb,d);
+  C.push(Uint8Array.from([0x50,0x4b,1,2,20,0,20,0,0,8,0,0,0,0,33,0,...u32(c),...u32(d.length),...u32(d.length),...u16(nb.length),0,0,0,0,0,0,0,0,0,0,0,0,...u32(off)]),nb);
+  off+=h.length+nb.length+d.length}
+ const cs=C.reduce((a,b)=>a+b.length,0),n=files.length;
+ return new Blob([...P,...C,Uint8Array.from([0x50,0x4b,5,6,0,0,0,0,...u16(n),...u16(n),...u32(cs),...u32(off),0,0])],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
+function xlsx(a,b){const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R="http://schemas.openxmlformats.org/officeDocument/2006/relationships",N="http://schemas.openxmlformats.org/";
+ return zip([["[Content_Types].xml",H+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`],
+ ["_rels/.rels",H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+ ["xl/workbook.xml",H+`<workbook xmlns="${N}spreadsheetml/2006/main" xmlns:r="${R}"><sheets><sheet name="Transactions" sheetId="1" r:id="rId1"/><sheet name="Summary" sheetId="2" r:id="rId2"/></sheets></workbook>`],
+ ["xl/_rels/workbook.xml.rels",H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/worksheet" Target="worksheets/sheet2.xml"/></Relationships>`],
+ ["xl/worksheets/sheet1.xml",sheet(a)],["xl/worksheets/sheet2.xml",sheet(b)]])}
+function parseCSV(t){const R=[];let r=[],c="",q=false;t=t.replace(/^\uFEFF/,"");
+ for(let i=0;i<t.length;i++){const h=t[i];
+  if(q){if(h==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=h}
+  else if(h==='"')q=true;else if(h===","){r.push(c);c=""}
+  else if(h==="\n"||h==="\r"){if(h==="\r"&&t[i+1]==="\n")i++;r.push(c);c="";if(r.some(x=>x!==""))R.push(r);r=[]}
+  else c+=h}
+ r.push(c);if(r.some(x=>x!==""))R.push(r);return R}
+function importCSV(text){const R=parseCSV(text);if(R.length<2)return alert("No rows found in that CSV.");
+ const H=R[0].map(h=>h.trim().toLowerCase()),ix=(...n)=>H.findIndex(h=>n.includes(h));
+ const iM=ix("month"),iD=ix("date"),iT=ix("description","details","name","item"),iK=ix("type"),iA=ix("amount"),iC=ix("category"),iP=ix("paid by","paidby","payer"),iS=ix("source of funds","source","account");
+ if(iA<0||iT<0)return alert("The CSV needs at least Description and Amount columns.");
+ const out=[];let bad=0;
+ R.slice(1).forEach(r=>{const g=i=>i<0?"":(r[i]||"").trim(),a=parseFloat(g(iA).replace(/[₱,\s]/g,""));if(!isFinite(a)){bad++;return}
+  let m=/^\d{4}-\d{2}$/.test(g(iM))?g(iM):"",d=g(iD);const dt=d?new Date(d):null;
+  if(dt&&!isNaN(dt)){if(!m&&/\d{4}/.test(d))m=dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0");d=MN[dt.getMonth()]+" "+dt.getDate()}
+  if(!m){bad++;return}
+  out.push({id:Date.now()+out.length,m,d,t:g(iT),a:Math.abs(a),c:g(iC),p:g(iP),s:g(iS),k:/^(in|income|credit)/i.test(g(iK))?"in":"out"})});
+ if(!out.length)return alert("No usable rows. Each row needs an amount and either a Month (YYYY-MM) or a full date.");
+ if(!confirm(`Add ${out.length} transactions${bad?` (${bad} skipped)`:""}?`))return;
+ out.forEach(x=>[["cats",x.c],["people",x.p],["sources",x.s]].forEach(([l,v])=>{if(v&&!M[l].includes(v))M[l].push(v)}));
+ X.push(...out);save();render()}
+function report(){const s=summ(),V=view(),t=sel==="all"?"All months":lab(sel),tb=(h,rows)=>rows.length?`<h3>${h}</h3><table class="rt">${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`:"";
+ const pr=a=>a.map(([k,v])=>[k,peso(v)]);let body;
+ if(sel==="all"){const mo={};V.forEach(x=>{const o=mo[x.m]=mo[x.m]||[0,0];x.k==="in"?o[1]+=x.a:o[0]+=x.a});body=tb("Month by month (spent, credited)",Object.entries(mo).map(([k,v])=>[lab(k),peso(v[0]),peso(v[1])]))}
+ else body=tb("Transactions",[...V].sort((a,b)=>b.a-a.a).map(x=>[x.d,x.t,[x.c,x.p,x.s&&(x.k==="in"?"to ":"from ")+x.s].filter(Boolean).join(" · "),(x.k==="in"?"+":"")+peso(x.a)]));
+ $("rpt").innerHTML=`<h2 style="font-size:22px;color:#000">Spendometer report</h2><p>${esc(t)} · generated ${new Date().toLocaleDateString("en-PH")}</p>`+tb("Totals",[["Spent",peso(s.out)],["Credited",peso(s.inn)],["Net",peso(s.inn-s.out)]])+tb("By category",pr(s.ct))+tb("By paid by",pr(s.pt))+tb("Source of funds (net)",pr(s.st))+body+'<p class="note">Spendometer™ · @jayvengozon</p>';
+ document.body.classList.add("printing");setTimeout(()=>window.print(),50)}
+addEventListener("afterprint",()=>document.body.classList.remove("printing"));
+$("bk").onclick=()=>dl("spendometer-backup.json",new Blob([JSON.stringify({v:2,meta:M,tx:X})],{type:"application/json"}));
+$("rs").onclick=()=>$("fj").click();$("ic").onclick=()=>$("fv").click();
+$("xl").onclick=()=>view().length?dl(`spendometer-${tagm()}.xlsx`,xlsx(tbl(),sumRows())):alert("Nothing to export for this month.");
+$("cv").onclick=()=>view().length?dl(`spendometer-${tagm()}.csv`,new Blob(["\ufeff"+tbl().map(r=>r.map(csvc).join(",")).join("\r\n")],{type:"text/csv"})):alert("Nothing to export for this month.");
+$("rp").onclick=report;
+$("fv").onchange=async e=>{try{importCSV(await e.target.files[0].text())}catch(err){alert("Couldn’t read that file.")}e.target.value=""};
+$("fj").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());let ok=false;
+ if(Array.isArray(j)&&j.every(x=>x&&x.m&&typeof x.a==="number")){ok=confirm("Replace current data with this backup?");if(ok){M={cats:[...CATS],people:[],sources:[]};conv(j)}}
+ else if(j&&j.v===2&&Array.isArray(j.tx)&&j.meta&&["cats","people","sources"].every(k=>Array.isArray(j.meta[k]))){ok=confirm("Replace current data with this backup?");if(ok){M=j.meta;X=j.tx}}
+ else alert("That file isn’t a valid backup.");
+ if(ok){save();render()}}catch(err){alert("Couldn’t read that file.")}e.target.value=""};
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-render();
+init();render();
 </script></body></html>
