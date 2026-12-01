@@ -42,6 +42,7 @@ h2{font-size:13px;font-weight:500;color:var(--mute);margin:28px 0 8px}
 #rpt{display:none}.rt{width:100%;border-collapse:collapse;margin-bottom:8px}.rt td{border-bottom:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}.rt td:last-child{text-align:right}#rpt h3{margin:18px 0 4px;font-size:15px}
 @media print{body{background:#fff!important;color:#000!important}body.printing main>*:not(#rpt){display:none!important}body.printing #rpt{display:block;color:#000}}
 [hidden]{display:none!important}.top{gap:12px}.hl,.hr{display:flex;align-items:center;gap:12px}.hr .link,.hl .link{margin:0}
+.ts{font-size:13px;border:0;color:var(--mute);padding:0 2px;margin-left:4px}
 footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);text-align:center;color:var(--mute);font-size:13px}
 </style></head><body><main>
 <div class="top"><span class="hl"><button class="link" id="bb" hidden aria-label="Back">← Back</button><strong id="ttl">Spendometer</strong></span><span class="hr"><select class="m" id="m" aria-label="Month"></select><button class="link" id="mb">☰ Menu</button></span></div>
@@ -74,19 +75,22 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);text-al
 const MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],KEY="spendometer.v2";
 const $=i=>document.getElementById(i),peso=n=>"₱"+Math.round(n).toLocaleString("en-PH"),lab=k=>MN[+k.slice(5)-1]+" "+k.slice(0,4);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const LISTS=[["cats","Categories","category"],["people","Paid by","person"],["sources","Source of funds","source"]];
-let M={cats:[...CATS],people:[],sources:[]},X=[],sel="";
+const LISTS=[["cats","Categories","category"],["people","Paid by","person"],["sources","Source of funds","source"],["types","Source types","type"]];
+const TYPES=["Credit Card","Cash","E-wallet","Bank Account"],fresh=()=>({cats:[...CATS],people:[],sources:[],types:[...TYPES],stype:{}}),fix=()=>{M.types=M.types||[...TYPES];M.stype=M.stype||{}};
+let M=fresh(),X=[],sel="";
+const stypeOf=n=>M.stype[n]||"",slab=n=>stypeOf(n)?`${n} · ${stypeOf(n)}`:n;
+function askType(n){const t=(prompt("Type of source: "+M.types.join(", "))||"").trim();if(!t)return;const f=M.types.find(x=>x.toLowerCase()===t.toLowerCase())||t;if(!M.types.includes(f))M.types.push(f);M.stype[n]=f;save()}
 function conv(a){const N=["Savings","Nicole","Jayven"];
  X=a.map((x,i)=>({id:x.id??i,m:x.m,d:x.d||"",t:x.t,c:x.c||"",p:typeof x.w==="number"?N[x.w]:(x.p||""),s:x.s||"",k:x.k||"out",a:x.a}));
  X.forEach(x=>[["cats",x.c],["people",x.p],["sources",x.s]].forEach(([l,v])=>{if(v&&!M[l].includes(v))M[l].push(v)}))}
 function init(){
- try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);M=o.meta;X=o.tx;return}}catch(e){}
+ try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);M=o.meta;fix();X=o.tx;return}}catch(e){}
  try{const s=localStorage.getItem("spending.v1");if(s){conv(JSON.parse(s));save()}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({v:2,meta:M,tx:X}))}catch(e){}}
-function opts(list,ph){return `<option value="">${esc(ph)}</option>`+list.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("")+'<option value="__new">+ Add new…</option>'}
+function opts(list,ph,lb){return `<option value="">${esc(ph)}</option>`+list.map(v=>`<option value="${esc(v)}">${esc(lb?lb(v):v)}</option>`).join("")+'<option value="__new">+ Add new…</option>'}
 function fill(){const g=i=>$(i).value,k=g("fk")==="in",o=[g("fc"),g("fp"),g("fs")];
  $("fc").innerHTML=opts(M.cats,"Category");$("fp").innerHTML=opts(M.people,"Paid by");
- $("fs").innerHTML=opts(M.sources,k?"Credited to (source of funds)":"Deducted from (source of funds)");
+ $("fs").innerHTML=opts(M.sources,k?"Credited to (source of funds)":"Deducted from (source of funds)",slab);
  ["fc","fp","fs"].forEach((id,i)=>{if(o[i]&&[...$(id).options].some(x=>x.value===o[i]))$(id).value=o[i]})}
 function add2(l,name){name=(name||"").trim();if(name&&!M[l].includes(name)){M[l].push(name);save()}return name}
 function render(){
@@ -101,24 +105,29 @@ function render(){
  $("s").textContent=inn?`Spent · ${peso(inn)} credited · net ${peso(inn-out)}`:"Spent";
  $("w").innerHTML=Object.entries(pt).map(([p,v])=>`<div><span>${esc(p)}</span><b>${peso(v)}</b></div>`).join("");
  const se=Object.entries(st);$("srch").hidden=$("sf").hidden=!se.length;
- $("sf").innerHTML=se.map(([s,v])=>`<div class="row"><span>${esc(s)}</span><span class="${v>0?"pos":""}">${v>0?"+":v<0?"−":""}${peso(Math.abs(v))}</span></div>`).join("");
+ $("sf").innerHTML=se.map(([s,v])=>`<div class="row"><span>${esc(s)}${stypeOf(s)?`<i>${esc(stypeOf(s))}</i>`:""}</span><span class="${v>0?"pos":""}">${v>0?"+":v<0?"−":""}${peso(Math.abs(v))}</span></div>`).join("");
  const cs=Object.entries(ct).sort((a,b)=>b[1]-a[1]),top=cs.length?cs[0][1]:1;
  $("c").innerHTML=cs.map(([c,v])=>`<div class="row c" style="--w:${v/top*100}%"><span>${esc(c)}</span><span>${peso(v)}</span></div>`).join("")||'<p class="note">Nothing yet.</p>';
  const S=[...L].sort((a,b)=>b.a-a.a),sh=S.slice(0,100);
  $("r").innerHTML=sh.map(x=>`<div class="row"><span>${esc(x.t)}<i>${[x.c,x.p,x.s&&(x.k==="in"?"to ":"from ")+x.s,x.d].filter(Boolean).map(esc).join(" · ")}</i></span><span class="${x.k==="in"?"pos":""}">${x.k==="in"?"+":""}${peso(x.a)}<button class="x" data-id="${x.id}" aria-label="Remove">✕</button></span></div>`).join("");
  $("n").textContent=!S.length?"No transactions yet. Add one above, or Import a backup.":S.length>100?`Showing the 100 largest of ${S.length}.`:`${S.length} transactions, largest first.`;
- $("lists").innerHTML=LISTS.map(([l,t,w])=>`<div class="lst"><span class="lb">${t}</span><div class="tags">${M[l].map((v,i)=>`<span class="tag">${esc(v)}<button class="x" data-l="${l}" data-i="${i}" aria-label="Remove ${esc(v)}">✕</button></span>`).join("")||'<span class="note">None yet.</span>'}</div><div class="al"><input id="a-${l}" placeholder="Add ${w}" aria-label="Add ${w}"><button data-add="${l}">Add</button></div></div>`).join("");
+ $("lists").innerHTML=LISTS.map(([l,t,w])=>{const tg=M[l].map((v,i)=>`<span class="tag">${esc(v)}${l==="sources"?`<select class="ts" data-st="${esc(v)}" aria-label="Type of ${esc(v)}"><option value="">no type</option>${M.types.map(y=>`<option${y===stypeOf(v)?" selected":""}>${esc(y)}</option>`).join("")}</select>`:""}<button class="x" data-l="${l}" data-i="${i}" aria-label="Remove ${esc(v)}">✕</button></span>`).join("")||'<span class="note">None yet.</span>';
+ const ty=l==="sources"?`<select id="at" aria-label="Source type"><option value="">Type</option>${M.types.map(y=>`<option>${esc(y)}</option>`).join("")}</select>`:"";
+ return `<div class="lst"><span class="lb">${t}</span><div class="tags">${tg}</div><div class="al"><input id="a-${l}" placeholder="Add ${w}" aria-label="Add ${w}">${ty}<button data-add="${l}">Add</button></div></div>`}).join("");
  fill();
 }
 $("r").onclick=e=>{const b=e.target.closest(".x");if(!b)return;X=X.filter(x=>String(x.id)!==b.dataset.id);save();render()};
+function addFrom(l){const v=$("a-"+l).value.trim();if(!v)return;
+ if(l==="sources"){const t=$("at").value;if(!t)return alert("Choose a type for this source.");const n=add2(l,v);if(n)M.stype[n]=t}else add2(l,v);save();render()}
 $("lists").onclick=e=>{const b=e.target.closest("button");if(!b)return;
- if(b.dataset.add){const i=$("a-"+b.dataset.add);add2(b.dataset.add,i.value);render()}
- else if(b.dataset.l){M[b.dataset.l].splice(+b.dataset.i,1);save();render()}};
-$("lists").onkeydown=e=>{if(e.key==="Enter"&&e.target.id.startsWith("a-")){add2(e.target.id.slice(2),e.target.value);render()}};
+ if(b.dataset.add)addFrom(b.dataset.add);
+ else if(b.dataset.l){const l=b.dataset.l,i=+b.dataset.i;if(l==="sources")delete M.stype[M.sources[i]];M[l].splice(i,1);save();render()}};
+$("lists").onkeydown=e=>{if(e.key==="Enter"&&e.target.id.startsWith("a-"))addFrom(e.target.id.slice(2))};
+$("lists").onchange=e=>{const s=e.target.closest("select[data-st]");if(!s)return;if(s.value)M.stype[s.dataset.st]=s.value;else delete M.stype[s.dataset.st];save();render()};
 $("m").onchange=e=>{sel=e.target.value;render()};
 $("fk").onchange=fill;
 [["fc","cats"],["fp","people"],["fs","sources"]].forEach(([id,l])=>$(id).onchange=()=>{
- if($(id).value!=="__new")return;const n=add2(l,prompt("New name"));$(id).value="";render();if(n)$(id).value=n});
+ if($(id).value!=="__new")return;const n=add2(l,prompt("New name"));if(n&&l==="sources"&&!stypeOf(n))askType(n);$(id).value="";render();if(n)$(id).value=n});
 $("fx").valueAsDate=new Date();
 $("add").onclick=()=>{const t=$("fd").value.trim(),a=parseFloat($("fa").value),v=$("fx").value;if(!t||!(a>0)||!v)return;
  const dt=new Date(v+"T00:00"),V=i=>$(i).value==="__new"?"":$(i).value;
@@ -127,12 +136,12 @@ $("add").onclick=()=>{const t=$("fd").value.trim(),a=parseFloat($("fa").value),v
 const dl=(n,b)=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 const view=()=>X.filter(x=>sel==="all"||x.m===sel).sort((a,b)=>a.m<b.m?-1:a.m>b.m?1:0);
 const r2=n=>Math.round(n*100)/100,tagm=()=>sel==="all"?"all-months":sel;
-function tbl(){return[["Month","Date","Description","Type","Amount","Category","Paid by","Source of funds"],...view().map(x=>[x.m,x.d,x.t,x.k==="in"?"Income":"Expense",x.a,x.c,x.p,x.s])]}
+function tbl(){return[["Month","Date","Description","Type","Amount","Category","Paid by","Source of funds","Source type"],...view().map(x=>[x.m,x.d,x.t,x.k==="in"?"Income":"Expense",x.a,x.c,x.p,x.s,x.s?stypeOf(x.s):""])]}
 function summ(){const ct={},pt={},st={};let out=0,inn=0;
  view().forEach(x=>{const o=x.k!=="in";if(o){out+=x.a;const c=x.c||"Uncategorized";ct[c]=(ct[c]||0)+x.a;if(x.p)pt[x.p]=(pt[x.p]||0)+x.a}else inn+=x.a;if(x.s)st[x.s]=(st[x.s]||0)+(o?-x.a:x.a)});
  const S=o=>Object.entries(o).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,v])=>[k,r2(v)]);
  return{ct:S(ct),pt:S(pt),st:S(st),out:r2(out),inn:r2(inn)}}
-function sumRows(){const s=summ();return[["Spendometer summary",sel==="all"?"All months":lab(sel)],[],["Total spent",s.out],["Total credited",s.inn],["Net",r2(s.inn-s.out)],[],["Category","Spent"],...s.ct,[],["Paid by","Spent"],...s.pt,[],["Source of funds","Net (credits minus deductions)"],...s.st]}
+function sumRows(){const s=summ();return[["Spendometer summary",sel==="all"?"All months":lab(sel)],[],["Total spent",s.out],["Total credited",s.inn],["Net",r2(s.inn-s.out)],[],["Category","Spent"],...s.ct,[],["Paid by","Spent"],...s.pt,[],["Source of funds","Type","Net (credits minus deductions)"],...s.st.map(([k,v])=>[k,stypeOf(k),v])]}
 const csvc=v=>{v=v==null?"":String(v);return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const xe=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const sheet=rows=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rows.map((r,i)=>`<row r="${i+1}">`+r.map((v,j)=>{const f=String.fromCharCode(65+j)+(i+1);return v===""||v==null?"":typeof v==="number"?`<c r="${f}"><v>${v}</v></c>`:`<c r="${f}" t="inlineStr"><is><t>${xe(v)}</t></is></c>`}).join("")+"</row>").join("")+"</sheetData></worksheet>";
@@ -159,23 +168,25 @@ function parseCSV(t){const R=[];let r=[],c="",q=false;t=t.replace(/^\uFEFF/,"");
  r.push(c);if(r.some(x=>x!==""))R.push(r);return R}
 function importCSV(text){const R=parseCSV(text);if(R.length<2)return alert("No rows found in that CSV.");
  const H=R[0].map(h=>h.trim().toLowerCase()),ix=(...n)=>H.findIndex(h=>n.includes(h));
- const iM=ix("month"),iD=ix("date"),iT=ix("description","details","name","item"),iK=ix("type"),iA=ix("amount"),iC=ix("category"),iP=ix("paid by","paidby","payer"),iS=ix("source of funds","source","account");
+ const iM=ix("month"),iD=ix("date"),iT=ix("description","details","name","item"),iK=ix("type"),iA=ix("amount"),iC=ix("category"),iP=ix("paid by","paidby","payer"),iS=ix("source of funds","source","account"),iST=ix("source type");
  if(iA<0||iT<0)return alert("The CSV needs at least Description and Amount columns.");
- const out=[];let bad=0;
+ const out=[],stm={};let bad=0;
  R.slice(1).forEach(r=>{const g=i=>i<0?"":(r[i]||"").trim(),a=parseFloat(g(iA).replace(/[₱,\s]/g,""));if(!isFinite(a)){bad++;return}
   let m=/^\d{4}-\d{2}$/.test(g(iM))?g(iM):"",d=g(iD);const dt=d?new Date(d):null;
   if(dt&&!isNaN(dt)){if(!m&&/\d{4}/.test(d))m=dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0");d=MN[dt.getMonth()]+" "+dt.getDate()}
   if(!m){bad++;return}
+  if(g(iS)&&g(iST))stm[g(iS)]=g(iST);
   out.push({id:Date.now()+out.length,m,d,t:g(iT),a:Math.abs(a),c:g(iC),p:g(iP),s:g(iS),k:/^(in|income|credit)/i.test(g(iK))?"in":"out"})});
  if(!out.length)return alert("No usable rows. Each row needs an amount and either a Month (YYYY-MM) or a full date.");
  if(!confirm(`Add ${out.length} transactions${bad?` (${bad} skipped)`:""}?`))return;
  out.forEach(x=>[["cats",x.c],["people",x.p],["sources",x.s]].forEach(([l,v])=>{if(v&&!M[l].includes(v))M[l].push(v)}));
+ Object.entries(stm).forEach(([n,t])=>{if(!M.stype[n]){M.stype[n]=t;if(!M.types.includes(t))M.types.push(t)}});
  X.push(...out);save();render()}
 function report(){const s=summ(),V=view(),t=sel==="all"?"All months":lab(sel),tb=(h,rows)=>rows.length?`<h3>${h}</h3><table class="rt">${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`:"";
  const pr=a=>a.map(([k,v])=>[k,peso(v)]);let body;
  if(sel==="all"){const mo={};V.forEach(x=>{const o=mo[x.m]=mo[x.m]||[0,0];x.k==="in"?o[1]+=x.a:o[0]+=x.a});body=tb("Month by month (spent, credited)",Object.entries(mo).map(([k,v])=>[lab(k),peso(v[0]),peso(v[1])]))}
  else body=tb("Transactions",[...V].sort((a,b)=>b.a-a.a).map(x=>[x.d,x.t,[x.c,x.p,x.s&&(x.k==="in"?"to ":"from ")+x.s].filter(Boolean).join(" · "),(x.k==="in"?"+":"")+peso(x.a)]));
- $("rpt").innerHTML=`<h2 style="font-size:22px;color:#000">Spendometer report</h2><p>${esc(t)} · generated ${new Date().toLocaleDateString("en-PH")}</p>`+tb("Totals",[["Spent",peso(s.out)],["Credited",peso(s.inn)],["Net",peso(s.inn-s.out)]])+tb("By category",pr(s.ct))+tb("By paid by",pr(s.pt))+tb("Source of funds (net)",pr(s.st))+body+'<p class="note">Spendometer™ · @jayvengozon</p>';
+ $("rpt").innerHTML=`<h2 style="font-size:22px;color:#000">Spendometer report</h2><p>${esc(t)} · generated ${new Date().toLocaleDateString("en-PH")}</p>`+tb("Totals",[["Spent",peso(s.out)],["Credited",peso(s.inn)],["Net",peso(s.inn-s.out)]])+tb("By category",pr(s.ct))+tb("By paid by",pr(s.pt))+tb("Source of funds (net)",s.st.map(([k,v])=>[slab(k),peso(v)]))+body+'<p class="note">Spendometer™ · @jayvengozon</p>';
  document.body.classList.add("printing");setTimeout(()=>window.print(),50)}
 addEventListener("afterprint",()=>document.body.classList.remove("printing"));
 $("bk").onclick=()=>dl("spendometer-backup.json",new Blob([JSON.stringify({v:2,meta:M,tx:X})],{type:"application/json"}));
@@ -185,8 +196,8 @@ $("cv").onclick=()=>view().length?dl(`spendometer-${tagm()}.csv`,new Blob(["\ufe
 $("rp").onclick=report;
 $("fv").onchange=async e=>{try{importCSV(await e.target.files[0].text())}catch(err){alert("Couldn’t read that file.")}e.target.value=""};
 $("fj").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());let ok=false;
- if(Array.isArray(j)&&j.every(x=>x&&x.m&&typeof x.a==="number")){ok=confirm("Replace current data with this backup?");if(ok){M={cats:[...CATS],people:[],sources:[]};conv(j)}}
- else if(j&&j.v===2&&Array.isArray(j.tx)&&j.meta&&["cats","people","sources"].every(k=>Array.isArray(j.meta[k]))){ok=confirm("Replace current data with this backup?");if(ok){M=j.meta;X=j.tx}}
+ if(Array.isArray(j)&&j.every(x=>x&&x.m&&typeof x.a==="number")){ok=confirm("Replace current data with this backup?");if(ok){M=fresh();conv(j)}}
+ else if(j&&j.v===2&&Array.isArray(j.tx)&&j.meta&&["cats","people","sources"].every(k=>Array.isArray(j.meta[k]))){ok=confirm("Replace current data with this backup?");if(ok){M=j.meta;fix();X=j.tx}}
  else alert("That file isn’t a valid backup.");
  if(ok){save();render()}}catch(err){alert("Couldn’t read that file.")}e.target.value=""};
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
