@@ -65,7 +65,7 @@ function render(){
  $("c").innerHTML=cs.map(([c,v])=>`<div class="row c" style="--w:${v/top*100}%"><span>${esc(c)}</span><span>${peso(v)}</span></div>`).join("")||'<p class="note">Nothing yet.</p>';
  const S=[...L].sort((a,b)=>b.a-a.a),sh=S.slice(0,100);
  $("r").innerHTML=sh.map(x=>`<div class="row"><span>${esc(x.t)}<i>${esc(x.c)} · ${P[x.w]}${x.d?" · "+esc(x.d):""}</i></span><span>${peso(x.a)}<button class="x" data-id="${x.id}" aria-label="Remove">✕</button></span></div>`).join("");
- $("n").textContent=S.length>100?`Showing the 100 largest of ${S.length}.`:`${S.length} transactions, largest first.`;
+ $("n").textContent=!S.length?"No transactions yet. Add one above, or Import a backup.":S.length>100?`Showing the 100 largest of ${S.length}.`:`${S.length} transactions, largest first.`;
 }
 $("r").onclick=e=>{const b=e.target.closest(".x");if(!b)return;X=X.filter(x=>String(x.id)!==b.dataset.id);save();render()};
 $("m").onchange=e=>{sel=e.target.value;render()};
